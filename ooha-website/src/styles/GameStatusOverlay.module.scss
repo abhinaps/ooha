@@ -78,8 +78,7 @@
   font: inherit;
 }
 
-.primaryButton,
-.exitButton {
+.primaryButton {
   display: inline-flex;
   min-height: 3rem;
   min-width: 8rem;
@@ -99,14 +98,12 @@
     transform 160ms ease;
 }
 
-.primaryButton:hover,
-.exitButton:hover {
+.primaryButton:hover {
   transform: translateY(-1px);
   background: rgba(0, 217, 255, 0.2);
 }
 
-.primaryButton:focus-visible,
-.exitButton:focus-visible {
+.primaryButton:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
@@ -190,10 +187,6 @@
   margin-top: 1rem;
 }
 
-.exitButton {
-  border-color: rgba(255, 255, 255, 0.7);
-}
-
 @media (max-width: 600px) {
   .startLayout {
     grid-template-columns: minmax(0, 1fr);
@@ -213,9 +206,14 @@
   }
 }
 
+@media (max-width: 640px) {
+  .overlay {
+    background: linear-gradient(rgba(20, 21, 32, 0.12), rgba(20, 21, 32, 0.2));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .primaryButton,
-  .exitButton {
+  .primaryButton {
     transition: none;
   }
 }

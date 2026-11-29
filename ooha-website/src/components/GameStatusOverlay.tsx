@@ -6,7 +6,6 @@ type GameStatusOverlayProps = {
   onStart?: () => void;
   onRestart?: () => void;
   onResume?: () => void;
-  onExit?: () => void;
   touchMode?: boolean;
 };
 
@@ -15,15 +14,8 @@ export default function GameStatusOverlay({
   onStart,
   onRestart,
   onResume,
-  onExit,
   touchMode = false,
 }: GameStatusOverlayProps) {
-  const exitButton = onExit ? (
-    <button type="button" onClick={onExit} className={styles.exitButton}>
-      Exit
-    </button>
-  ) : null;
-
   if (status === "idle") {
     return (
       <div className={`${styles.overlay} ${styles.startScreen}`}>
@@ -98,7 +90,6 @@ export default function GameStatusOverlay({
             <button type="button" onClick={onResume} className={styles.primaryButton}>
               Resume
             </button>
-            {exitButton}
           </div>
         </div>
       </div>
@@ -117,7 +108,6 @@ export default function GameStatusOverlay({
             <button type="button" onClick={onRestart} className={styles.primaryButton}>
               Play Again
             </button>
-            {exitButton}
           </div>
         </div>
       </div>
@@ -133,7 +123,6 @@ export default function GameStatusOverlay({
           <button type="button" onClick={onRestart} className={styles.primaryButton}>
             Play Again
           </button>
-          {exitButton}
         </div>
       </div>
     </div>

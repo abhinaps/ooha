@@ -1,5 +1,7 @@
 export const CANVAS_WIDTH = 800;
 export const CANVAS_HEIGHT = 300;
+export const MOBILE_VIEW_WIDTH = 450;
+export const MOBILE_MOVE_SCALE = 0.7;
 
 export const GROUND_Y = 240;
 export const GROUND_HEIGHT = 60;

@@ -6,7 +6,11 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 0.75rem;
+  padding:
+    max(0.75rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
   pointer-events: none;
 }
 

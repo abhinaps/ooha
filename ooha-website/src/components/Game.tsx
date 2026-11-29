@@ -1,10 +1,8 @@
 "use client";
 
-import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import HUD from "@/components/HUD";
 import GameStatusOverlay from "@/components/GameStatusOverlay";
-import RotatePrompt from "@/components/RotatePrompt";
 import styles from "../styles/Game.module.scss";
 import { useTouchControls } from "@/game/useTouchControls";
 import {
@@ -43,6 +41,8 @@ import {
   GROUND_Y,
   INVINCIBILITY_MS,
   JUMP_VELOCITY,
+  MOBILE_MOVE_SCALE,
+  MOBILE_VIEW_WIDTH,
   PLAYER_DUCK_H,
   PLAYER_DUCK_OFFSET_X,
   PLAYER_DUCK_W,
@@ -120,6 +120,73 @@ type GameWorld = {
   nextFlowerId: number;
   tally: FlowerTally;
   status: GameState;
+};
+
+type ViewProfile = {
+  width: number;
+  skyExtra: number;
+  moveScale: number;
+};
+
+const GROUND_TEXTURE_SOURCE_START_RATIO = 0.84;
+
+const DESKTOP_VIEW: ViewProfile = {
+  width: CANVAS_WIDTH,
+  skyExtra: 0,
+  moveScale: 1,
+};
+
+const getViewProfile = (compact: boolean, width: number, height: number): ViewProfile => {
+  if (!compact || width <= 0 || height <= 0) {
+    return DESKTOP_VIEW;
+  }
+
+  const scale = width / MOBILE_VIEW_WIDTH;
+  const skyExtra = Math.min(340, Math.max(60, height / scale - CANVAS_HEIGHT));
+
+  return {
+    width: MOBILE_VIEW_WIDTH,
+    skyExtra,
+    moveScale: MOBILE_MOVE_SCALE,
+  };
+};
+
+const syncCanvasBackingStore = (canvas: HTMLCanvasElement | null) => {
+  if (!canvas) {
+    return;
+  }
+
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.round(rect.width * dpr);
+  const height = Math.round(rect.height * dpr);
+  if (canvas.width !== width) {
+    canvas.width = width;
+  }
+  if (canvas.height !== height) {
+    canvas.height = height;
+  }
+};
+
+const setCanvasTransform = (
+  context: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  view: ViewProfile,
+) => {
+  const rect = canvas.getBoundingClientRect();
+  const scale = rect.width / view.width;
+  const dpr = window.devicePixelRatio || 1;
+  context.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+};
+
+const getGroundExtensionHeight = (
+  canvas: HTMLCanvasElement,
+  view: ViewProfile,
+) => {
+  const rect = canvas.getBoundingClientRect();
+  const scale = rect.width / view.width;
+  const canvasLogicalHeight = rect.height / scale;
+  return Math.max(0, canvasLogicalHeight - CANVAS_HEIGHT - view.skyExtra);
 };
 
 const createTally = (): FlowerTally => ({ blue: 0, pink: 0, gold: 0 });
@@ -213,12 +280,12 @@ const emitBurst = (
   }
 };
 
-const spawnGhost = (world: GameWorld) => {
+const spawnGhost = (world: GameWorld, viewWidth: number) => {
   const height = Math.random() < 0.5 ? "low" : "high";
   const baseY = height === "low" ? GHOST_LOW_Y : GHOST_HIGH_Y;
   const ghost: Ghost = {
     id: world.nextGhostId++,
-    x: CANVAS_WIDTH + 20,
+    x: viewWidth + 20,
     y: baseY,
     baseY,
     bob: Math.random() * Math.PI * 2,
@@ -236,12 +303,17 @@ const getFlowerSparkLift = (color: FlowerColor) => {
   return FLOWER_AIR_LIFT_MIN + Math.random() * (FLOWER_AIR_LIFT_MAX - FLOWER_AIR_LIFT_MIN);
 };
 
-const canSpawnFlower = (world: GameWorld, color: FlowerColor, releaseY: number) => {
-  const candidate = { x: CANVAS_WIDTH + 20, y: releaseY, w: FLOWER_W, h: FLOWER_H };
+const canSpawnFlower = (
+  world: GameWorld,
+  color: FlowerColor,
+  releaseY: number,
+  viewWidth: number,
+) => {
+  const candidate = { x: viewWidth + 20, y: releaseY, w: FLOWER_W, h: FLOWER_H };
   return isClearOfGhosts(candidate, world.ghosts.map((ghost) => ({ getBounds: () => getGhostBounds(ghost) })), SPAWN_CLEARANCE);
 };
 
-const spawnFlower = (world: GameWorld, color?: FlowerColor) => {
+const spawnFlower = (world: GameWorld, color: FlowerColor | undefined, viewWidth: number) => {
   const tally = world.tally;
   const colors: FlowerColor[] = ["blue", "pink", "gold"];
   const weights = {
@@ -267,10 +339,10 @@ const spawnFlower = (world: GameWorld, color?: FlowerColor) => {
   const heights = [FLOWER_GROUND_Y - preferredLift, FLOWER_GROUND_Y - altLift];
 
   for (const y of heights) {
-    if (canSpawnFlower(world, selected, y)) {
+    if (canSpawnFlower(world, selected, y, viewWidth)) {
       const flower: Flower = {
         id: world.nextFlowerId++,
-        x: CANVAS_WIDTH + 20,
+        x: viewWidth + 20,
         y,
         color: selected,
         lift: preferredLift,
@@ -289,13 +361,52 @@ const drawBackgroundFrame = (
   context: CanvasRenderingContext2D,
   backgroundTile: HTMLImageElement,
   scrollOffset: number,
+  viewWidth: number,
+  levelGround = false,
+  groundExtension = 0,
 ) => {
   const tileAspect = backgroundTile.width / backgroundTile.height;
   const tileHeight = CANVAS_HEIGHT;
   const tileWidth = tileHeight * tileAspect;
 
-  for (let x = -tileWidth; x < CANVAS_WIDTH + tileWidth; x += tileWidth) {
+  for (let x = -tileWidth; x < viewWidth + tileWidth; x += tileWidth) {
     context.drawImage(backgroundTile, x - scrollOffset, 0, tileWidth, tileHeight);
+  }
+
+  if (levelGround) {
+    const grassSourceY = Math.floor(
+      backgroundTile.height * GROUND_TEXTURE_SOURCE_START_RATIO,
+    );
+    const grassSourceHeight = backgroundTile.height - grassSourceY;
+    for (let x = -tileWidth; x < viewWidth + tileWidth; x += tileWidth) {
+      context.drawImage(
+        backgroundTile,
+        0,
+        grassSourceY,
+        backgroundTile.width,
+        grassSourceHeight,
+        x - scrollOffset,
+        GROUND_Y,
+        tileWidth,
+        CANVAS_HEIGHT - GROUND_Y,
+      );
+    }
+
+    if (groundExtension > 0) {
+      for (let x = -tileWidth; x < viewWidth + tileWidth; x += tileWidth) {
+        context.drawImage(
+          backgroundTile,
+          0,
+          grassSourceY,
+          backgroundTile.width,
+          grassSourceHeight,
+          x - scrollOffset,
+          CANVAS_HEIGHT,
+          tileWidth,
+          groundExtension,
+        );
+      }
+    }
   }
 };
 
@@ -327,16 +438,30 @@ export default function Game() {
   const [lives, setLives] = useState(3);
   const [tally, setTally] = useState<FlowerTally>(createTally());
   const isTouch = useMediaQuery("(hover: none) and (pointer: coarse)");
-  const isPortrait = useMediaQuery("(orientation: portrait)");
-  const [immersiveActive, setImmersiveActive] = useState(false);
+  const isCompact = useMediaQuery("(max-width: 640px)");
   const [showHint, setShowHint] = useState(false);
   const hintShownRef = useRef(false);
-  const immersive = isTouch && immersiveActive;
+  const [view, setView] = useState<ViewProfile>(DESKTOP_VIEW);
+  const viewRef = useRef<ViewProfile>(DESKTOP_VIEW);
   const touchHandlers = useTouchControls({
-    enabled: immersive && gameState === "playing",
+    enabled: isTouch && gameState === "playing",
     jumpQueuedRef,
     downHeldRef,
   });
+
+  const updateView = useCallback(() => {
+    const frameElement = gameRef.current;
+    if (!frameElement) {
+      return;
+    }
+
+    const rect = frameElement.getBoundingClientRect();
+    const compact = window.matchMedia("(max-width: 640px)").matches;
+    const nextView = getViewProfile(compact, rect.width, rect.height);
+    viewRef.current = nextView;
+    setView(nextView);
+    syncCanvasBackingStore(canvasRef.current);
+  }, []);
 
   const syncHud = (world: GameWorld) => {
     setLives(world.player.lives);
@@ -349,6 +474,8 @@ export default function Game() {
     }
 
     worldRef.current.status = "paused";
+    downHeldRef.current = false;
+    jumpQueuedRef.current = false;
     setGameState("paused");
     if (animationRef.current !== null) {
       cancelAnimationFrame(animationRef.current);
@@ -368,37 +495,22 @@ export default function Game() {
 
   const startGame = useCallback(() => {
     const nextWorld = createWorld();
-    const shouldPauseForPortrait = isTouch && isPortrait;
-    nextWorld.status = shouldPauseForPortrait ? "paused" : "playing";
+    nextWorld.status = "playing";
     worldRef.current = nextWorld;
+    downHeldRef.current = false;
+    jumpQueuedRef.current = false;
     setGameState(nextWorld.status);
     setLives(3);
     setTally(createTally());
     lastTimestampRef.current = null;
+    updateView();
     if (isTouch) {
-      setImmersiveActive(true);
       if (!hintShownRef.current) {
         hintShownRef.current = true;
         setShowHint(true);
       }
     }
-  }, [isPortrait, isTouch]);
-
-  const exitGame = useCallback(() => {
-    if (animationRef.current !== null) {
-      cancelAnimationFrame(animationRef.current);
-      animationRef.current = null;
-    }
-    worldRef.current = createWorld();
-    lastTimestampRef.current = null;
-    downHeldRef.current = false;
-    jumpQueuedRef.current = false;
-    setImmersiveActive(false);
-    setShowHint(false);
-    setGameState("idle");
-    setLives(3);
-    setTally(createTally());
-  }, []);
+  }, [isTouch, updateView]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -442,12 +554,6 @@ export default function Game() {
       return;
     }
 
-    const startScrollY = window.scrollY;
-    const handleScroll = () => {
-      if (!immersive && Math.abs(window.scrollY - startScrollY) > 8) {
-        pauseGame();
-      }
-    };
     const handleVisibilityChange = () => {
       if (document.hidden) {
         pauseGame();
@@ -460,52 +566,46 @@ export default function Game() {
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    const frameElement = gameRef.current;
+    const observer = frameElement
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries[0] && entries[0].intersectionRatio < 0.5) {
+              pauseGame();
+            }
+          },
+          { threshold: [0, 0.5] },
+        )
+      : null;
+    if (frameElement) {
+      observer?.observe(frameElement);
+    }
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
     document.addEventListener("pointerdown", handlePointerDown);
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      observer?.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [gameState, immersive, pauseGame]);
+  }, [gameState, pauseGame]);
 
   useEffect(() => {
-    if (!immersive) {
+    const frameElement = gameRef.current;
+    if (!frameElement) {
       return;
     }
 
-    const html = document.documentElement;
-    const body = document.body;
-    const previousStyles = {
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      overscrollBehavior: html.style.overscrollBehavior,
-    };
-
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    html.style.overscrollBehavior = "none";
-
+    updateView();
+    const observer = new ResizeObserver(updateView);
+    observer.observe(frameElement);
+    window.addEventListener("resize", updateView);
     return () => {
-      html.style.overflow = previousStyles.htmlOverflow;
-      body.style.overflow = previousStyles.bodyOverflow;
-      html.style.overscrollBehavior = previousStyles.overscrollBehavior;
+      observer.disconnect();
+      window.removeEventListener("resize", updateView);
     };
-  }, [immersive]);
-
-  useEffect(() => {
-    const orientationQuery = window.matchMedia("(orientation: portrait)");
-    const handleOrientationChange = () => {
-      if (orientationQuery.matches && immersive && gameState === "playing") {
-        pauseGame();
-      }
-    };
-
-    orientationQuery.addEventListener("change", handleOrientationChange);
-    return () => orientationQuery.removeEventListener("change", handleOrientationChange);
-  }, [gameState, immersive, pauseGame]);
+  }, [isCompact, updateView]);
 
   useEffect(() => {
     if (!showHint) {
@@ -520,18 +620,34 @@ export default function Game() {
       return;
     }
 
-    const context = canvasRef.current?.getContext("2d");
-    if (!context) {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) {
       return;
     }
 
-    context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    setCanvasTransform(context, canvas, view);
+    const groundExtension = getGroundExtensionHeight(canvas, view);
+    const logicalHeight = CANVAS_HEIGHT + view.skyExtra + groundExtension;
+    context.clearRect(0, 0, view.width, logicalHeight);
+    context.fillStyle = "#bcd3fc";
+    context.fillRect(0, 0, view.width, logicalHeight);
+    context.save();
+    context.translate(0, view.skyExtra);
     const backgroundTile = backgroundImageRef.current;
     if (backgroundTile) {
-      drawBackgroundFrame(context, backgroundTile, 0);
+      drawBackgroundFrame(
+        context,
+        backgroundTile,
+        0,
+        view.width,
+        view.skyExtra > 0,
+        groundExtension,
+      );
     }
     drawPlayerSprite(context, "stand", PLAYER_X, GROUND_Y);
-  }, [backgroundLoaded, gameState]);
+    context.restore();
+  }, [backgroundLoaded, gameState, view]);
 
   useEffect(() => {
     const img = new Image();
@@ -559,7 +675,9 @@ export default function Game() {
         return;
       }
 
+      const view = viewRef.current;
       const world = worldRef.current;
+      setCanvasTransform(context, canvas, view);
       if (!lastTimestampRef.current) {
         lastTimestampRef.current = timestamp;
       }
@@ -639,7 +757,7 @@ export default function Game() {
       player.runAnimationMs += dt * 1000 * (world.speed / BASE_SPEED);
 
       if (world.ghostTimer <= 0) {
-        spawnGhost(world);
+        spawnGhost(world, view.width);
         world.ghostTimer = getGhostSpawnMs(world.speed, GHOST_SPAWN_MS);
       }
 
@@ -648,7 +766,7 @@ export default function Game() {
         const spawnMs = getFlowerSpawnMs(elapsedSeconds);
         const colorRoll = Math.random();
         const color: FlowerColor = colorRoll < 0.6 ? "blue" : colorRoll < 0.9 ? "pink" : "gold";
-        spawnFlower(world, color);
+        spawnFlower(world, color, view.width);
         world.flowerTimer = spawnMs;
       }
 
@@ -656,7 +774,7 @@ export default function Game() {
       world.ghosts = world.ghosts.filter((ghost) => {
         ghost.bob += dt * 4;
         ghost.y = ghost.baseY + Math.sin(ghost.bob) * GHOST_BOB_AMPLITUDE;
-        ghost.x -= world.speed * dt;
+        ghost.x -= world.speed * dt * view.moveScale;
 
         const bounds = getGhostBounds(ghost);
         if (overlaps(playerBounds, bounds)) {
@@ -665,20 +783,35 @@ export default function Game() {
           }
           player.lives -= 1;
           player.invincibleMs = INVINCIBILITY_MS;
-          emitBurst(world.particles, player.x + PLAYER_W / 2, player.y + PLAYER_H / 2, "#ff6b6b", 14);
           if (player.lives <= 0) {
             world.status = "gameover";
+            player.state = "run";
+            player.y = GROUND_Y - PLAYER_H;
+            player.vy = 0;
+            player.speedDrop = false;
+            player.riseElapsedMs = RISE_MS;
+            player.landMs = 0;
+            downHeldRef.current = false;
+            jumpQueuedRef.current = false;
+            emitBurst(
+              world.particles,
+              player.x + PLAYER_W / 2,
+              player.y + PLAYER_H / 2,
+              "#ff6b6b",
+              14,
+            );
             setGameState("gameover");
             syncHud(world);
             return false;
           }
+          emitBurst(world.particles, player.x + PLAYER_W / 2, player.y + PLAYER_H / 2, "#ff6b6b", 14);
         }
 
         return ghost.x + GHOST_W > 0;
       });
 
       world.flowers = world.flowers.filter((flower) => {
-        flower.x -= world.speed * dt;
+        flower.x -= world.speed * dt * view.moveScale;
         const bounds = getFlowerBounds(flower);
         if (overlaps(playerBounds, bounds)) {
           world.tally[flower.color] += 1;
@@ -696,6 +829,8 @@ export default function Game() {
       const hasWon = world.tally.blue >= FLOWER_QUOTA && world.tally.pink >= FLOWER_QUOTA && world.tally.gold >= FLOWER_QUOTA;
       if (hasWon && world.status === "playing") {
         world.status = "won";
+        downHeldRef.current = false;
+        jumpQueuedRef.current = false;
         setGameState("won");
       }
 
@@ -710,13 +845,26 @@ export default function Game() {
       syncHud(world);
 
       const context2D = context;
-      context2D.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      const groundExtension = getGroundExtensionHeight(canvas, view);
+      const logicalHeight = CANVAS_HEIGHT + view.skyExtra + groundExtension;
+      context2D.clearRect(0, 0, view.width, logicalHeight);
+      context2D.fillStyle = "#bcd3fc";
+      context2D.fillRect(0, 0, view.width, logicalHeight);
+      context2D.save();
+      context2D.translate(0, view.skyExtra);
 
       const backgroundTile = backgroundImageRef.current;
       if (backgroundTile) {
         const tileWidth = CANVAS_HEIGHT * (backgroundTile.width / backgroundTile.height);
-        const scrollOffset = (world.elapsed * world.speed * 0.45) % tileWidth;
-        drawBackgroundFrame(context2D, backgroundTile, scrollOffset);
+        const scrollOffset = (world.elapsed * world.speed * 0.45 * view.moveScale) % tileWidth;
+        drawBackgroundFrame(
+          context2D,
+          backgroundTile,
+          scrollOffset,
+          view.width,
+          view.skyExtra > 0,
+          groundExtension,
+        );
       }
 
       world.flowers.forEach((flower) => {
@@ -791,6 +939,7 @@ export default function Game() {
         context2D.fill();
         context2D.restore();
       });
+      context2D.restore();
 
       if (world.status === "gameover" || world.status === "won") {
         if (animationRef.current !== null) {
@@ -813,48 +962,39 @@ export default function Game() {
 
   const playing = gameState === "playing";
   const frame = (
-    <div ref={gameRef} className={immersive ? styles.immersive : styles.wrapper}>
-      {immersive && playing ? (
-        <div className={styles.touchLayer} {...touchHandlers}>
-          {showHint ? (
-            <>
-              <div className={`${styles.hint} ${styles.hintDuck}`}>
-                HOLD OR SWIPE ↓<br />
-                DUCK
-              </div>
-              <div className={`${styles.hint} ${styles.hintJump}`}>
-                TAP
-                <br />
-                JUMP
-              </div>
-            </>
-          ) : null}
-          <div aria-hidden="true" className={styles.duckIcon}>
-            ▼
+    <div className={styles.wrapper}>
+      <div
+        ref={gameRef}
+        className={`${styles.gameFrame} ${playing ? styles.playing : ""}`}
+      >
+        {isTouch && playing ? (
+          <div className={styles.touchLayer} {...touchHandlers}>
+            {showHint ? (
+              <>
+                <div className={`${styles.hint} ${styles.hintDuck}`}>
+                  HOLD OR SWIPE ↓<br />
+                  DUCK
+                </div>
+                <div className={`${styles.hint} ${styles.hintJump}`}>
+                  TAP
+                  <br />
+                  JUMP
+                </div>
+              </>
+            ) : null}
+            <div aria-hidden="true" className={styles.duckIcon}>
+              ▼
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <div className={styles.gameFrame}>
         <canvas
           ref={canvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
           aria-label="Flower Dodger game canvas"
           className={styles.gameFrameCanvas}
         />
         <div aria-hidden="true" className={styles.grainOverlay} />
         {playing || gameState === "paused" ? <HUD tally={tally} lives={lives} /> : null}
-        {immersive && playing ? (
-          <button
-            type="button"
-            aria-label="Pause"
-            className={styles.pauseButton}
-            onClick={pauseGame}
-          >
-            ❚❚
-          </button>
-        ) : null}
         {gameState === "idle" ||
         gameState === "paused" ||
         gameState === "gameover" ||
@@ -864,15 +1004,22 @@ export default function Game() {
             onStart={startGame}
             onRestart={startGame}
             onResume={resumeGame}
-            onExit={immersive ? exitGame : undefined}
             touchMode={isTouch}
           />
         ) : null}
+        {isTouch && playing ? (
+          <button
+            type="button"
+            aria-label="Pause"
+            className={styles.pauseButton}
+            onClick={pauseGame}
+          >
+            ❚❚
+          </button>
+        ) : null}
       </div>
-
-      {immersive && isPortrait ? <RotatePrompt onExit={exitGame} /> : null}
     </div>
   );
 
-  return immersive ? createPortal(frame, document.body) : frame;
+  return frame;
 }
