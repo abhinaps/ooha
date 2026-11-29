@@ -514,8 +514,17 @@ export default function Game() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+
       const code = event.code;
-      if (code === "Space" || code === "ArrowUp" || code === "KeyW") {
+      if (code === "Space" || code === "ArrowUp") {
         event.preventDefault();
         if (gameState === "idle") {
           startGame();
@@ -529,14 +538,23 @@ export default function Game() {
           jumpQueuedRef.current = true;
         }
       }
-      if (code === "ArrowDown" || code === "KeyS") {
+      if (code === "ArrowDown") {
         event.preventDefault();
         downHeldRef.current = true;
       }
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "ArrowDown" || event.code === "KeyS") {
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (event.code === "ArrowDown") {
         downHeldRef.current = false;
       }
     };
