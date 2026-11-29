@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OOHA — Prelaunch",
+  title: "OOHA",
   description: "Something new is coming. Play while you wait.",
 };
 
@@ -28,7 +28,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#f5efe5] text-[#1a1a1a]">{children}</body>
+      <body className="min-h-full bg-[#f7f4ec] text-[#1a1a1a]">{children}</body>
     </html>
   );
 }

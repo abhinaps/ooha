@@ -12,7 +12,6 @@ export default function Footer() {
           height={70}
           className={styles.logo}
         />
-        <hr className={styles.divider} />
         <p className={styles.copyright}>© 2026 Ooha studios, all rights reserved</p>
       </div>
     </footer>

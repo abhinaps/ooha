@@ -1,11 +1,17 @@
 .footer {
-  background: #fff;
-  padding: 1.5rem clamp(1rem, 3vw, 3rem) 1rem;
+  background: #f7f4ec;
+  border-top: 1px solid #e7e1d5;
+  padding: 0.5rem clamp(1rem, 3vw, 3rem);
   color: #1a1a1a;
 }
 
 .inner {
+  display: flex;
   width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
 }
 
 .logo {
@@ -14,22 +20,21 @@
   height: auto;
 }
 
-.divider {
-  height: 2px;
-  border: 0;
-  background: linear-gradient(
-    to right,
-    transparent,
-    rgba(26, 26, 26, 0.18) 8%,
-    rgba(26, 26, 26, 0.18) 92%,
-    transparent
-  );
-  filter: blur(0.75px);
-  margin: 0.75rem 0 0.55rem;
-}
-
 .copyright {
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.4;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .inner {
+    min-height: 3.5rem;
+  }
+
+  .copyright {
+    max-width: 11rem;
+    white-space: normal;
+  }
 }

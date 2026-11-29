@@ -6,7 +6,7 @@ import styles from "../styles/page.module.scss";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white text-[#141520]">
+    <div className="min-h-screen bg-[#f7f4ec] text-[#141520]">
       <Header />
       <main className={styles.page}>
         <section className={styles.hero} aria-label="OOHA hero section">
