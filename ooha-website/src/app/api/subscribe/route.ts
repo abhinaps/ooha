@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { subscribeCustomer } from "@/lib/shopify";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,50 +17,34 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
   }
 
-  const apiKey = process.env.MAILCHIMP_API_KEY;
-  const audienceId = process.env.MAILCHIMP_AUDIENCE_ID;
+  const storeDomain = process.env.SHOPIFY_STORE_DOMAIN?.trim() || process.env.SHOPIFY_SHOP_DOMAIN?.trim();
+  const missingConfiguration = [
+    !storeDomain && "SHOPIFY_STORE_DOMAIN",
+    !process.env.SHOPIFY_CLIENT_ID?.trim() && "SHOPIFY_CLIENT_ID",
+    !process.env.SHOPIFY_CLIENT_SECRET?.trim() && "SHOPIFY_CLIENT_SECRET",
+  ].filter((name): name is string => Boolean(name));
 
-  if (!apiKey || !audienceId) {
-    console.error("Email subscription is unavailable: Mailchimp environment variables are missing.");
+  if (missingConfiguration.length > 0) {
+    console.error("Email subscription is unavailable: Shopify environment variables are missing.", {
+      missing: missingConfiguration,
+    });
     return NextResponse.json(
       { error: "Email signups are temporarily unavailable. Please try again later." },
       { status: 503 },
     );
   }
 
-  try {
-    const server = apiKey.split("-")[1];
-    const url = `https://${server}.api.mailchimp.com/3.0/lists/${audienceId}/members`;
-
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${Buffer.from(`anystring:${apiKey}`).toString("base64")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email_address: email,
-        status: "subscribed",
-        tags: ["OOHA Prelaunch"],
-      }),
-    });
-
-    const data = (await response.json().catch(() => ({}))) as { title?: string; detail?: string };
-
-    if (!response.ok) {
-      if (response.status === 400 && data.title === "Member Exists") {
-        return NextResponse.json({ message: "Email already subscribed." }, { status: 200 });
-      }
-
-      return NextResponse.json({ error: data.detail ?? "Failed to subscribe." }, { status: response.status });
-    }
-
-    return NextResponse.json({ message: "Thanks! You are on the OOHA prelaunch list." }, { status: 200 });
-  } catch (error) {
-    console.error("Mailchimp subscription error:", error);
+  const result = await subscribeCustomer(email);
+  if (result.status === "already_exists") {
+    return NextResponse.json({ message: "Email already subscribed." }, { status: 200 });
+  }
+  if (result.status === "error") {
+    console.error("Shopify customer subscription failed:", result.message, ...result.userErrors);
     return NextResponse.json(
       { error: "Unable to submit your email right now. Please try again later." },
       { status: 502 },
     );
   }
+
+  return NextResponse.json({ message: "Thanks! You are on the OOHA prelaunch list." }, { status: 200 });
 }
