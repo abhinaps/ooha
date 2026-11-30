@@ -23,7 +23,7 @@ export default function GameStatusOverlay({
           <section className={styles.intro}>
             <h1 className={styles.title}>WANDER</h1>
             <p className={styles.description}>
-              Run through The Meadow, gather the flowers, and leave the noise behind.
+              Run through The Meadow, gather the blooms, and leave the noise behind.
             </p>
             <p className={styles.controls}>
               {touchMode ? (
@@ -58,8 +58,8 @@ export default function GameStatusOverlay({
                 <Image src="/character/flower-gold.svg" alt="" width={30} height={30} />
               </div>
               <p>
-                <strong>Gather three of each flower.</strong>
-                Blue, pink, and gold.
+                <strong>Gather three of each bloom.</strong>
+                Blue, red, and white.
               </p>
             </div>
             <div className={styles.rule}>
@@ -73,7 +73,7 @@ export default function GameStatusOverlay({
                 Each ghost takes one.
               </p>
             </div>
-            <p className={styles.ruleFooter}>Collect all nine and you&apos;re through.</p>
+            <p className={styles.ruleFooter}>Collect all nine blooms and you&apos;re through.</p>
           </aside>
         </div>
       </div>
