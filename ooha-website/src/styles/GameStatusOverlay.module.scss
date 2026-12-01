@@ -160,6 +160,31 @@
   white-space: nowrap;
 }
 
+.winForm {
+  width: min(100%, 28rem);
+  margin: 0.9rem auto 0;
+}
+
+.secondaryButton {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0.5rem;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 5px rgba(20, 21, 32, 0.8);
+}
+
+.secondaryButton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 .statusScreen {
   text-align: center;
 }
@@ -203,6 +228,14 @@
 
   .controls {
     margin: 0.45rem 0;
+  }
+
+  .winForm {
+    margin-top: 0.5rem;
+  }
+
+  .statusScreen .actions {
+    margin-top: 0.35rem;
   }
 }
 

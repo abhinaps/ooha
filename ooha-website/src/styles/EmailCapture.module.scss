@@ -152,3 +152,41 @@
     letter-spacing: 0.04em;
   }
 }
+
+/* Form shown on top of the game (win screen). */
+.dark .form {
+  min-height: 3.25rem;
+  border-color: rgba(255, 255, 255, 0.7);
+  border-radius: 0;
+  background: rgba(20, 21, 32, 0.55);
+  padding: 0.25rem;
+}
+
+.dark .input {
+  height: 2.75rem;
+  color: #fff;
+  text-shadow: none;
+}
+
+.dark .input::placeholder {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.dark .button {
+  min-height: 2.75rem;
+  border: 1px solid #00e5ff;
+  border-radius: 0;
+  background: rgba(0, 229, 255, 0.18);
+  font-weight: 900;
+  letter-spacing: 0.18em;
+}
+
+.dark .button:hover {
+  background: rgba(0, 229, 255, 0.32);
+}
+
+.dark .status {
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 2px 5px rgba(20, 21, 32, 0.85);
+}

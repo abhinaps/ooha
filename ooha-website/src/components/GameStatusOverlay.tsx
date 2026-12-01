@@ -1,4 +1,5 @@
 import Image from "next/image";
+import EmailSubscribeForm from "@/components/EmailSubscribeForm";
 import styles from "../styles/GameStatusOverlay.module.scss";
 
 type GameStatusOverlayProps = {
@@ -103,9 +104,19 @@ export default function GameStatusOverlay({
           <h2 className={styles.title}>YOU MADE IT THROUGH</h2>
           <p className={styles.description}>
             You left the noise behind and wandered The Meadow.
+            Leave your email and we&apos;ll send you a reward.
           </p>
+          <div className={styles.winForm}>
+            <EmailSubscribeForm
+              buttonText="Claim"
+              compact
+              placeholder="you@example.com"
+              source="game-win"
+              tone="dark"
+            />
+          </div>
           <div className={styles.actions}>
-            <button type="button" onClick={onRestart} className={styles.primaryButton}>
+            <button type="button" onClick={onRestart} className={styles.secondaryButton}>
               Play Again
             </button>
           </div>
