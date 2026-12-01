@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { subscribeCustomer } from "@/lib/shopify";
+import { recordGameWin, subscribeCustomer } from "@/lib/shopify";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest) {
-  let body: { email?: string };
+  let body: { email?: string; source?: string };
   try {
-    body = (await request.json()) as { email?: string };
+    body = (await request.json()) as { email?: string; source?: string };
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
@@ -32,6 +32,23 @@ export async function POST(request: NextRequest) {
       { error: "Email signups are temporarily unavailable. Please try again later." },
       { status: 503 },
     );
+  }
+
+  if (body.source === "game-win") {
+    const win = await recordGameWin(email);
+    if (win.status === "error") {
+      console.error("Shopify game-win signup failed:", win.message);
+      return NextResponse.json(
+        { error: "Unable to submit your email right now. Please try again later." },
+        { status: 502 },
+      );
+    }
+    const messages = {
+      new_customer: "You're in! Check your inbox for your reward.",
+      existing_customer: "Good to see you again! Check your inbox.",
+      already_claimed: "You've already claimed your reward. Check your inbox.",
+    } as const;
+    return NextResponse.json({ message: messages[win.status] }, { status: 200 });
   }
 
   const result = await subscribeCustomer(email);

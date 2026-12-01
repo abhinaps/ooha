@@ -7,6 +7,8 @@ type EmailSubscribeFormProps = {
   buttonText: string;
   compact: boolean;
   placeholder: string;
+  source?: string;
+  tone?: "light" | "dark";
 };
 
 type SubscribeResponse = {
@@ -18,6 +20,8 @@ export default function EmailSubscribeForm({
   buttonText,
   compact,
   placeholder,
+  source,
+  tone = "light",
 }: EmailSubscribeFormProps) {
   const emailInputId = useId();
   const [email, setEmail] = useState("");
@@ -33,7 +37,7 @@ export default function EmailSubscribeForm({
       const response = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email: email.trim(), source }),
       });
       const data = (await response.json()) as SubscribeResponse;
 
@@ -55,7 +59,7 @@ export default function EmailSubscribeForm({
   }
 
   return (
-    <div className={compact ? styles.compactForm : styles.formWrap}>
+    <div className={`${compact ? styles.compactForm : styles.formWrap} ${tone === "dark" ? styles.dark : ""}`}>
       <form onSubmit={handleSubmit} className={styles.form}>
         <label className={styles.visuallyHidden} htmlFor={emailInputId}>
           Email address
