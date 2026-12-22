@@ -168,14 +168,10 @@
   text-wrap: balance;
 }
 
-.ruleIcons,
-.hearts {
-  display: flex;
-  gap: 0.25rem;
-}
-
 .ruleIcons {
+  display: flex;
   justify-content: flex-end;
+  gap: 0.25rem;
 }
 
 .sprite {
@@ -192,11 +188,7 @@
 
 .card {
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  width: min(100%, 48rem);
+  width: min(100%, 34rem);
   background: linear-gradient(rgba(255, 255, 255, 0.72), rgba(205, 222, 252, 0.58));
   padding: clamp(1.5rem, 3vw, 2.5rem);
   font-family: var(--font-store), sans-serif;
@@ -220,42 +212,14 @@
   text-wrap: pretty;
 }
 
-.aside {
-  display: grid;
-  justify-items: center;
-  gap: 1.25rem;
+/* Pause: the bloom and heart counters stay where they are during play. */
+.centered .card {
+  text-align: center;
 }
 
-.bouquet {
-  display: grid;
-  grid-template-columns: repeat(3, 3rem);
-  gap: 0.625rem;
-}
-
-.bouquet .sprite {
-  width: 3rem;
-  height: 3rem;
-}
-
-.progress {
-  display: grid;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0;
-  font-size: 1.125rem;
-  list-style: none;
-}
-
-.progress li {
-  display: grid;
-  grid-template-columns: 2.75rem 3.5rem auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.progress .sprite {
-  width: 2.75rem;
-  height: 2.75rem;
+.centered .controls,
+.centered .cardActions {
+  justify-content: center;
 }
 
 .cardActions {
@@ -366,42 +330,10 @@
   }
 
   .card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
     max-width: 28rem;
   }
 
-  .aside {
-    grid-row: 1;
-    justify-items: start;
-  }
-
-  .bouquet {
-    width: 100%;
-    max-width: 19rem;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 0.375rem;
-  }
-
-  .bouquet .sprite {
-    width: 100%;
-    height: auto;
-  }
-
-  .hearts .sprite {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-
-  .progress {
-    grid-auto-flow: column;
-    gap: 1.25rem;
-    font-size: 1rem;
-  }
-
-  .progress li {
-    grid-template-columns: auto;
-    justify-items: center;
-    gap: 0.125rem;
+  .centered {
+    padding-top: 4.5rem;
   }
 }

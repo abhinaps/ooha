@@ -6,13 +6,7 @@ import { FLOWER_QUOTA } from "@/game/constants";
 import type { FlowerColor, FlowerTally } from "@/types/game";
 import styles from "../styles/EmbedStatusOverlay.module.scss";
 
-const MAX_LIVES = 3;
-
-const BLOOMS: { color: FlowerColor; name: string }[] = [
-  { color: "blue", name: "Blue" },
-  { color: "pink", name: "Red" },
-  { color: "gold", name: "White" },
-];
+const BLOOMS: FlowerColor[] = ["blue", "pink", "gold"];
 
 const gathered = (tally: FlowerTally, color: FlowerColor) =>
   Math.min(tally[color], FLOWER_QUOTA);
@@ -24,7 +18,6 @@ export default function EmbedStatusOverlay({
   onResume,
   touchMode = false,
   tally = { blue: 0, pink: 0, gold: 0 },
-  lives = MAX_LIVES,
 }: GameStatusOverlayProps) {
   if (status === "idle") {
     return (
@@ -67,21 +60,7 @@ export default function EmbedStatusOverlay({
 
   if (status === "won") {
     return (
-      <Card
-        title="You made it through"
-        aside={
-          <>
-            <div className={styles.bouquet} role="img" aria-label="All nine blooms gathered">
-              {BLOOMS.flatMap(({ color }) =>
-                Array.from({ length: FLOWER_QUOTA }, (_, index) => (
-                  <Sprite key={`${color}${index}`} name={`flower-${color}`} />
-                )),
-              )}
-            </div>
-            <Hearts lives={lives} />
-          </>
-        }
-      >
+      <Card title="You made it through">
         <p className={styles.text}>
           You left the noise behind and wandered The Meadow. Leave your email and
           we&apos;ll send you a reward.
@@ -104,30 +83,12 @@ export default function EmbedStatusOverlay({
 
   if (status === "paused") {
     const left = BLOOMS.reduce(
-      (total, { color }) => total + FLOWER_QUOTA - gathered(tally, color),
+      (total, color) => total + FLOWER_QUOTA - gathered(tally, color),
       0,
     );
 
     return (
-      <Card
-        title="Paused"
-        aside={
-          <>
-            <ul className={styles.progress}>
-              {BLOOMS.map(({ color, name }) => (
-                <li key={color}>
-                  <Sprite name={`flower-${color}-progress${gathered(tally, color)}`} />
-                  <span>{name}</span>
-                  <span>
-                    {gathered(tally, color)} of {FLOWER_QUOTA}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <Hearts lives={lives} />
-          </>
-        }
-      >
+      <Card title="Paused" centered>
         <p className={styles.text}>
           {`The meadow will wait. ${left} more ${left === 1 ? "bloom" : "blooms"} and you're through.`}
         </p>
@@ -166,21 +127,18 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 // The store's content card, see-through so the meadow stays in view.
 function Card({
   title,
-  aside,
+  centered = false,
   children,
 }: {
   title: string;
-  aside: ReactNode;
+  centered?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={`${styles.overlay} ${styles.cardStage}`}>
+    <div className={`${styles.overlay} ${styles.cardStage} ${centered ? styles.centered : ""}`}>
       <div className={styles.card}>
-        <div className={styles.cardBody}>
-          <h2 className={styles.cardTitle}>{title}</h2>
-          {children}
-        </div>
-        <div className={styles.aside}>{aside}</div>
+        <h2 className={styles.cardTitle}>{title}</h2>
+        {children}
       </div>
     </div>
   );
@@ -196,20 +154,6 @@ function Sprite({ name }: { name: string }) {
       unoptimized
       className={styles.sprite}
     />
-  );
-}
-
-function Hearts({ lives }: { lives: number }) {
-  return (
-    <div
-      className={styles.hearts}
-      role="img"
-      aria-label={`${lives} of ${MAX_LIVES} hearts left`}
-    >
-      {Array.from({ length: MAX_LIVES }, (_, index) => (
-        <Sprite key={index} name={index < lives ? "heart-full" : "heart-empty"} />
-      ))}
-    </div>
   );
 }
 

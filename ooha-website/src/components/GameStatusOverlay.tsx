@@ -10,7 +10,6 @@ export type GameStatusOverlayProps = {
   onResume?: () => void;
   touchMode?: boolean;
   tally?: FlowerTally;
-  lives?: number;
 };
 
 export default function GameStatusOverlay({

@@ -1092,7 +1092,7 @@ export default function Game({ variant = "site" }: GameProps) {
           className={styles.gameFrameCanvas}
         />
         <div aria-hidden="true" className={styles.grainOverlay} />
-        {playing || (gameState === "paused" && !isEmbed) ? <HUD tally={tally} lives={lives} /> : null}
+        {playing || gameState === "paused" ? <HUD tally={tally} lives={lives} /> : null}
         {gameState === "idle" ||
         gameState === "paused" ||
         gameState === "gameover" ||
@@ -1104,7 +1104,6 @@ export default function Game({ variant = "site" }: GameProps) {
             onResume={resumeGame}
             touchMode={isTouch}
             tally={tally}
-            lives={lives}
           />
         ) : null}
         {isTouch && playing ? (
