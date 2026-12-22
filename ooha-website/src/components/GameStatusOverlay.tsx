@@ -1,13 +1,15 @@
 import Image from "next/image";
 import EmailSubscribeForm from "@/components/EmailSubscribeForm";
+import type { FlowerTally } from "@/types/game";
 import styles from "../styles/GameStatusOverlay.module.scss";
 
-type GameStatusOverlayProps = {
+export type GameStatusOverlayProps = {
   status: "idle" | "paused" | "gameover" | "won";
   onStart?: () => void;
   onRestart?: () => void;
   onResume?: () => void;
   touchMode?: boolean;
+  tally?: FlowerTally;
 };
 
 export default function GameStatusOverlay({

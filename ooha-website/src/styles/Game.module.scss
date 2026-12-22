@@ -161,3 +161,29 @@
     opacity: 1;
   }
 }
+
+/* Edge-to-edge version for the store's iframe. */
+.embed {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  .gameFrame {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    border: 0;
+    background: #bbd3fb;
+    box-shadow: none;
+  }
+
+  .gameFrameCanvas {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .grainOverlay {
+    display: none;
+  }
+}

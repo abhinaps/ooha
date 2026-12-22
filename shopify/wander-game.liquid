@@ -1,0 +1,22 @@
+{% comment %}
+  WANDER, the Meadow game. Paste into a Custom Liquid section.
+  Set the section's Width to Full and Top and Bottom padding to 0.
+{% endcomment %}
+<style>
+  .ooha-wander {
+    display: block;
+    width: 100%;
+    height: clamp(420px, 34vw, 600px);
+    border: 0;
+    background: #bbd3fb;
+  }
+  @media (max-width: 749px) {
+    .ooha-wander { height: 720px; }
+  }
+</style>
+<iframe
+  class="ooha-wander"
+  src="https://www.worldofooha.com/embed"
+  title="WANDER, a game by OOHA"
+  loading="lazy"
+></iframe>
