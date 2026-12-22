@@ -8,13 +8,15 @@ type EmailSubscribeFormProps = {
   compact: boolean;
   placeholder: string;
   source?: string;
-  tone?: "light" | "dark";
+  tone?: "light" | "dark" | "store";
 };
 
 type SubscribeResponse = {
   message?: string;
   error?: string;
 };
+
+const toneClass = { light: "", dark: styles.dark, store: styles.store };
 
 export default function EmailSubscribeForm({
   buttonText,
@@ -59,7 +61,7 @@ export default function EmailSubscribeForm({
   }
 
   return (
-    <div className={`${compact ? styles.compactForm : styles.formWrap} ${tone === "dark" ? styles.dark : ""}`}>
+    <div className={`${compact ? styles.compactForm : styles.formWrap} ${toneClass[tone]}`}>
       <form onSubmit={handleSubmit} className={styles.form}>
         <label className={styles.visuallyHidden} htmlFor={emailInputId}>
           Email address
