@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import HUD from "@/components/HUD";
+import EmbedStatusOverlay from "@/components/EmbedStatusOverlay";
 import GameStatusOverlay from "@/components/GameStatusOverlay";
 import styles from "../styles/Game.module.scss";
 import { useTouchControls } from "@/game/useTouchControls";
@@ -122,6 +123,13 @@ type GameWorld = {
   status: GameState;
 };
 
+type GameVariant = "site" | "embed";
+
+type GameProps = {
+  /** "embed" fills its container edge to edge, for the store's iframe. */
+  variant?: GameVariant;
+};
+
 type ViewProfile = {
   width: number;
   skyExtra: number;
@@ -134,6 +142,63 @@ const DESKTOP_VIEW: ViewProfile = {
   width: CANVAS_WIDTH,
   skyExtra: 0,
   moveScale: 1,
+};
+
+// The embed draws the tall meadow scene at the same pixel scale as the game tile,
+// raised so the runner's feet land in the grass instead of on the horizon.
+const EMBED_TILE_HEIGHT = 450;
+const EMBED_TILE_Y = -49;
+const EMBED_VIEW_HEIGHT = 350;
+const EMBED_MIN_VIEW_WIDTH = 760;
+const EMBED_SKY = "#bbd3fb";
+
+const getEmbedViewProfile = (compact: boolean, width: number, height: number): ViewProfile => {
+  if (width <= 0 || height <= 0) {
+    return DESKTOP_VIEW;
+  }
+
+  const minViewWidth = compact ? MOBILE_VIEW_WIDTH : EMBED_MIN_VIEW_WIDTH;
+  const scale = Math.min(height / EMBED_VIEW_HEIGHT, width / minViewWidth);
+
+  return {
+    width: width / scale,
+    skyExtra: height / scale - EMBED_VIEW_HEIGHT,
+    moveScale: compact ? MOBILE_MOVE_SCALE : 1,
+  };
+};
+
+const drawEmbedBackground = (
+  context: CanvasRenderingContext2D,
+  backgroundTile: HTMLImageElement,
+  scrollOffset: number,
+  viewWidth: number,
+) => {
+  const tileWidth = EMBED_TILE_HEIGHT * (backgroundTile.width / backgroundTile.height);
+  for (let x = -scrollOffset; x < viewWidth; x += tileWidth) {
+    context.drawImage(backgroundTile, x, EMBED_TILE_Y, tileWidth + 0.5, EMBED_TILE_HEIGHT);
+  }
+};
+
+// The embed's start screen shows the rules as a scene: blooms to gather, ghosts to avoid.
+const drawEmbedStartScene = (context: CanvasRenderingContext2D, viewWidth: number) => {
+  const compact = viewWidth <= MOBILE_VIEW_WIDTH;
+  const runnerX = compact ? 48 : PLAYER_X;
+  const bloomX = runnerX + (compact ? 72 : 84);
+  const bloomGap = compact ? 38 : 46;
+  const ghostX = viewWidth - (compact ? 100 : 210);
+
+  drawPlayerSprite(context, "stand", runnerX, GROUND_Y);
+  (["flowerBlue", "flowerPink", "flowerGold"] as const).forEach((sprite, index) => {
+    drawGameSprite(
+      context,
+      sprite,
+      bloomX + index * bloomGap,
+      FLOWER_GROUND_Y - (index === 1 ? 34 : 18),
+      FLOWER_W + 1,
+    );
+  });
+  drawGameSprite(context, "ghostAngry", ghostX, GHOST_LOW_Y, GHOST_W);
+  drawGameSprite(context, "ghostCyclops", ghostX + (compact ? 46 : 64), GHOST_HIGH_Y, GHOST_W);
 };
 
 const getViewProfile = (compact: boolean, width: number, height: number): ViewProfile => {
@@ -424,7 +489,8 @@ const useMediaQuery = (query: string) => {
   return matches;
 };
 
-export default function Game() {
+export default function Game({ variant = "site" }: GameProps) {
+  const isEmbed = variant === "embed";
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<HTMLDivElement | null>(null);
   const backgroundImageRef = useRef<HTMLImageElement | null>(null);
@@ -457,11 +523,13 @@ export default function Game() {
 
     const rect = frameElement.getBoundingClientRect();
     const compact = window.matchMedia("(max-width: 640px)").matches;
-    const nextView = getViewProfile(compact, rect.width, rect.height);
+    const nextView = isEmbed
+      ? getEmbedViewProfile(compact, rect.width, rect.height)
+      : getViewProfile(compact, rect.width, rect.height);
     viewRef.current = nextView;
     setView(nextView);
     syncCanvasBackingStore(canvasRef.current);
-  }, []);
+  }, [isEmbed]);
 
   const syncHud = (world: GameWorld) => {
     setLives(world.player.lives);
@@ -601,13 +669,18 @@ export default function Game() {
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     document.addEventListener("pointerdown", handlePointerDown);
+    // Clicks on the store page around the iframe only reach us as a blur.
+    if (isEmbed) {
+      window.addEventListener("blur", pauseGame);
+    }
 
     return () => {
       observer?.disconnect();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("blur", pauseGame);
     };
-  }, [gameState, pauseGame]);
+  }, [gameState, isEmbed, pauseGame]);
 
   useEffect(() => {
     const frameElement = gameRef.current;
@@ -648,12 +721,14 @@ export default function Game() {
     const groundExtension = getGroundExtensionHeight(canvas, view);
     const logicalHeight = CANVAS_HEIGHT + view.skyExtra + groundExtension;
     context.clearRect(0, 0, view.width, logicalHeight);
-    context.fillStyle = "#bcd3fc";
+    context.fillStyle = isEmbed ? EMBED_SKY : "#bcd3fc";
     context.fillRect(0, 0, view.width, logicalHeight);
     context.save();
     context.translate(0, view.skyExtra);
     const backgroundTile = backgroundImageRef.current;
-    if (backgroundTile) {
+    if (backgroundTile && isEmbed) {
+      drawEmbedBackground(context, backgroundTile, 0, view.width);
+    } else if (backgroundTile) {
       drawBackgroundFrame(
         context,
         backgroundTile,
@@ -663,13 +738,17 @@ export default function Game() {
         groundExtension,
       );
     }
-    drawPlayerSprite(context, "stand", PLAYER_X, GROUND_Y);
+    if (isEmbed) {
+      drawEmbedStartScene(context, view.width);
+    } else {
+      drawPlayerSprite(context, "stand", PLAYER_X, GROUND_Y);
+    }
     context.restore();
-  }, [backgroundLoaded, gameState, view]);
+  }, [backgroundLoaded, gameState, isEmbed, view]);
 
   useEffect(() => {
     const img = new Image();
-    img.src = "/pixel-bg-game.webp";
+    img.src = isEmbed ? "/pixel-bg-hero-extended.webp" : "/pixel-bg-game.webp";
     img.onload = () => {
       backgroundImageRef.current = img;
       setBackgroundLoaded(true);
@@ -679,7 +758,7 @@ export default function Game() {
       backgroundImageRef.current = null;
       img.onload = null;
     };
-  }, []);
+  }, [isEmbed]);
 
   useEffect(() => {
     if (gameState !== "playing") {
@@ -866,23 +945,28 @@ export default function Game() {
       const groundExtension = getGroundExtensionHeight(canvas, view);
       const logicalHeight = CANVAS_HEIGHT + view.skyExtra + groundExtension;
       context2D.clearRect(0, 0, view.width, logicalHeight);
-      context2D.fillStyle = "#bcd3fc";
+      context2D.fillStyle = isEmbed ? EMBED_SKY : "#bcd3fc";
       context2D.fillRect(0, 0, view.width, logicalHeight);
       context2D.save();
       context2D.translate(0, view.skyExtra);
 
       const backgroundTile = backgroundImageRef.current;
       if (backgroundTile) {
-        const tileWidth = CANVAS_HEIGHT * (backgroundTile.width / backgroundTile.height);
+        const tileHeight = isEmbed ? EMBED_TILE_HEIGHT : CANVAS_HEIGHT;
+        const tileWidth = tileHeight * (backgroundTile.width / backgroundTile.height);
         const scrollOffset = (world.elapsed * world.speed * 0.45 * view.moveScale) % tileWidth;
-        drawBackgroundFrame(
-          context2D,
-          backgroundTile,
-          scrollOffset,
-          view.width,
-          view.skyExtra > 0,
-          groundExtension,
-        );
+        if (isEmbed) {
+          drawEmbedBackground(context2D, backgroundTile, scrollOffset, view.width);
+        } else {
+          drawBackgroundFrame(
+            context2D,
+            backgroundTile,
+            scrollOffset,
+            view.width,
+            view.skyExtra > 0,
+            groundExtension,
+          );
+        }
       }
 
       world.flowers.forEach((flower) => {
@@ -976,11 +1060,12 @@ export default function Game() {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [gameState]);
+  }, [gameState, isEmbed]);
 
+  const StatusOverlay = isEmbed ? EmbedStatusOverlay : GameStatusOverlay;
   const playing = gameState === "playing";
   const frame = (
-    <div className={styles.wrapper}>
+    <div className={`${styles.wrapper} ${isEmbed ? styles.embed : ""}`}>
       <div
         ref={gameRef}
         className={`${styles.gameFrame} ${playing ? styles.playing : ""}`}
@@ -1017,7 +1102,7 @@ export default function Game() {
         gameState === "paused" ||
         gameState === "gameover" ||
         gameState === "won" ? (
-          <GameStatusOverlay
+          <StatusOverlay
             status={gameState}
             onStart={startGame}
             onRestart={startGame}

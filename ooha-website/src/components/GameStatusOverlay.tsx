@@ -2,7 +2,7 @@ import Image from "next/image";
 import EmailSubscribeForm from "@/components/EmailSubscribeForm";
 import styles from "../styles/GameStatusOverlay.module.scss";
 
-type GameStatusOverlayProps = {
+export type GameStatusOverlayProps = {
   status: "idle" | "paused" | "gameover" | "won";
   onStart?: () => void;
   onRestart?: () => void;

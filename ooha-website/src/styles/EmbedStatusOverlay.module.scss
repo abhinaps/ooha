@@ -1,0 +1,124 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  color: #141520;
+  text-align: center;
+}
+
+/* Text sits in the sky; the scene on the canvas stays clear below it. */
+.start {
+  padding-top: clamp(2rem, 9vh, 3.5rem);
+}
+
+.veil {
+  justify-content: center;
+  background: rgba(205, 222, 252, 0.84);
+}
+
+.wordmark,
+.heading {
+  margin: 0;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.wordmark {
+  font-size: clamp(3.25rem, 8vw, 6.5rem);
+  letter-spacing: 0.02em;
+  text-shadow:
+    -0.035em 0 #00e5ff,
+    0.035em 0 #ff3e91;
+}
+
+.heading {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 30rem;
+  margin: 0.75rem 0 0;
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.button {
+  min-width: 11rem;
+  min-height: 3.25rem;
+  margin-top: 1.25rem;
+  border: 0;
+  background: #141520;
+  padding: 0 2rem;
+  color: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 800;
+  /* Stepped corners, so the button belongs to the pixel scene. */
+  clip-path: polygon(
+    0 6px, 6px 6px, 6px 0,
+    calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)
+  );
+  transition: background-color 160ms ease;
+}
+
+.button:hover {
+  background: #33364f;
+}
+
+/* An outer outline would be cut off by the clip-path. */
+.button:focus-visible {
+  outline: 3px solid #00e5ff;
+  outline-offset: -8px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.controls kbd {
+  background: rgba(255, 255, 255, 0.75);
+  padding: 0.15rem 0.5rem;
+  font: inherit;
+}
+
+.controls kbd:not(:first-child) {
+  margin-left: 0.75rem;
+}
+
+.form {
+  width: min(100%, 28rem);
+  margin-top: 1.25rem;
+}
+
+.link {
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  border: 0;
+  background: none;
+  padding: 0 1rem;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.link:focus-visible {
+  outline: 2px solid #141520;
+}
