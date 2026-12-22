@@ -179,26 +179,10 @@ const drawEmbedBackground = (
   }
 };
 
-// The embed's start screen shows the rules as a scene: blooms to gather, ghosts to avoid.
+// The start screen's text fills the left side on wide screens, so the runner waits mid-meadow.
 const drawEmbedStartScene = (context: CanvasRenderingContext2D, viewWidth: number) => {
-  const compact = viewWidth <= MOBILE_VIEW_WIDTH;
-  const runnerX = compact ? 48 : PLAYER_X;
-  const bloomX = runnerX + (compact ? 72 : 84);
-  const bloomGap = compact ? 38 : 46;
-  const ghostX = viewWidth - (compact ? 100 : 210);
-
+  const runnerX = viewWidth <= MOBILE_VIEW_WIDTH ? PLAYER_X : viewWidth / 2 - PLAYER_W;
   drawPlayerSprite(context, "stand", runnerX, GROUND_Y);
-  (["flowerBlue", "flowerPink", "flowerGold"] as const).forEach((sprite, index) => {
-    drawGameSprite(
-      context,
-      sprite,
-      bloomX + index * bloomGap,
-      FLOWER_GROUND_Y - (index === 1 ? 34 : 18),
-      FLOWER_W + 1,
-    );
-  });
-  drawGameSprite(context, "ghostAngry", ghostX, GHOST_LOW_Y, GHOST_W);
-  drawGameSprite(context, "ghostCyclops", ghostX + (compact ? 46 : 64), GHOST_HIGH_Y, GHOST_W);
 };
 
 const getViewProfile = (compact: boolean, width: number, height: number): ViewProfile => {
@@ -225,11 +209,22 @@ const syncCanvasBackingStore = (canvas: HTMLCanvasElement | null) => {
   const dpr = window.devicePixelRatio || 1;
   const width = Math.round(rect.width * dpr);
   const height = Math.round(rect.height * dpr);
-  if (canvas.width !== width) {
-    canvas.width = width;
+  if (canvas.width === width && canvas.height === height) {
+    return;
   }
-  if (canvas.height !== height) {
-    canvas.height = height;
+
+  // Resizing clears the canvas. Keep the last frame, which shows behind the pause and win cards.
+  let lastFrame: HTMLCanvasElement | null = null;
+  if (canvas.width > 0 && canvas.height > 0) {
+    lastFrame = document.createElement("canvas");
+    lastFrame.width = canvas.width;
+    lastFrame.height = canvas.height;
+    lastFrame.getContext("2d")?.drawImage(canvas, 0, 0);
+  }
+  canvas.width = width;
+  canvas.height = height;
+  if (lastFrame && width > 0 && height > 0) {
+    canvas.getContext("2d")?.drawImage(lastFrame, 0, 0, width, height);
   }
 };
 
@@ -1097,7 +1092,7 @@ export default function Game({ variant = "site" }: GameProps) {
           className={styles.gameFrameCanvas}
         />
         <div aria-hidden="true" className={styles.grainOverlay} />
-        {playing || gameState === "paused" ? <HUD tally={tally} lives={lives} /> : null}
+        {playing || (gameState === "paused" && !isEmbed) ? <HUD tally={tally} lives={lives} /> : null}
         {gameState === "idle" ||
         gameState === "paused" ||
         gameState === "gameover" ||
@@ -1108,6 +1103,8 @@ export default function Game({ variant = "site" }: GameProps) {
             onRestart={startGame}
             onResume={resumeGame}
             touchMode={isTouch}
+            tally={tally}
+            lives={lives}
           />
         ) : null}
         {isTouch && playing ? (
