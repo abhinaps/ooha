@@ -187,14 +187,30 @@
 }
 
 .card {
+  position: relative;
+  z-index: 0;
   box-sizing: border-box;
   width: min(100%, 34rem);
-  background: linear-gradient(rgba(255, 255, 255, 0.72), rgba(205, 222, 252, 0.58));
   padding: clamp(1.5rem, 3vw, 2.5rem);
   font-family: var(--font-store), sans-serif;
   text-align: left;
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+}
+
+/* The blurred box is its own layer, so its edges can fade out without fading the text. */
+.card::before {
+  --fade-x: 3rem;
+  --fade-y: 3rem;
+  position: absolute;
+  z-index: -1;
+  inset: -2rem;
+  background: rgba(232, 240, 255, 0.66);
+  content: "";
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--fade-x), #000 calc(100% - var(--fade-x)), transparent),
+    linear-gradient(transparent, #000 var(--fade-y), #000 calc(100% - var(--fade-y)), transparent);
+  mask-composite: intersect;
 }
 
 .cardTitle {
@@ -281,6 +297,7 @@
 @media (max-width: 760px) {
   .start {
     padding-top: 1.5rem;
+    text-align: center;
   }
 
   .startLayout {
@@ -296,18 +313,26 @@
     gap: 0.75rem;
   }
 
+  .start .lead {
+    margin-inline: auto;
+  }
+
+  .start .controls {
+    justify-content: center;
+  }
+
   .start .button {
     width: 100%;
     margin-top: 0;
   }
 
   .rule {
-    grid-template-columns: 5.25rem minmax(0, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
   }
 
   .ruleIcons {
-    justify-content: flex-start;
+    justify-content: center;
   }
 
   .ruleIcons .sprite {
@@ -327,13 +352,20 @@
   /* The card sits in the sky, clear of the runner. */
   .cardStage {
     justify-content: flex-start;
+    padding-top: 2rem;
   }
 
   .card {
     max-width: 28rem;
+    text-align: center;
+  }
+
+  .card::before {
+    --fade-x: 1.5rem;
+    inset: -2rem -1rem;
   }
 
   .centered {
-    padding-top: 4.5rem;
+    padding-top: 5.5rem;
   }
 }
